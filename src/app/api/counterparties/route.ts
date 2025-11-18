@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { CreateCounterpartySchema } from '@/lib/validations'
+import { handleError } from '@/lib/errors'
 
 export async function GET() {
   try {
@@ -11,28 +13,21 @@ export async function GET() {
 
     return NextResponse.json(counterparties)
   } catch (error) {
-    console.error('Error fetching counterparties:', error)
-    return NextResponse.json(
-      { error: 'Failed to fetch counterparties' },
-      { status: 500 }
-    )
+    return handleError(error)
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
+    const data = CreateCounterpartySchema.parse(body)
 
     const counterparty = await prisma.counterparty.create({
-      data: body,
+      data,
     })
 
     return NextResponse.json(counterparty)
   } catch (error) {
-    console.error('Error creating counterparty:', error)
-    return NextResponse.json(
-      { error: 'Failed to create counterparty' },
-      { status: 500 }
-    )
+    return handleError(error)
   }
 }

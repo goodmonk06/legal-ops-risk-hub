@@ -68,6 +68,12 @@ export default async function ContractDetailPage({
             <h1 className="text-3xl font-bold text-gray-900">{contract.title}</h1>
             <p className="mt-2 text-gray-600">{contract.counterparty.name}</p>
           </div>
+          <Link
+            href={`/contracts/${contract.id}/edit`}
+            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+          >
+            編集
+          </Link>
         </div>
       </div>
 

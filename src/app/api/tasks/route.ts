@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { CreateTaskSchema } from '@/lib/validations'
+import { handleError } from '@/lib/errors'
 
 export async function GET(request: NextRequest) {
   try {
@@ -26,20 +28,23 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(tasks)
   } catch (error) {
-    console.error('Error fetching tasks:', error)
-    return NextResponse.json(
-      { error: 'Failed to fetch tasks' },
-      { status: 500 }
-    )
+    return handleError(error)
   }
 }
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
+    const data = CreateTaskSchema.parse(body)
+
+    // Convert date string to Date if present
+    const createData: any = { ...data }
+    if (data.dueDate) {
+      createData.dueDate = new Date(data.dueDate)
+    }
 
     const task = await prisma.task.create({
-      data: body,
+      data: createData,
       include: {
         contract: {
           include: {
@@ -51,10 +56,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(task)
   } catch (error) {
-    console.error('Error creating task:', error)
-    return NextResponse.json(
-      { error: 'Failed to create task' },
-      { status: 500 }
-    )
+    return handleError(error)
   }
 }

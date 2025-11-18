@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { UpdateContractSchema } from '@/lib/validations'
+import { handleError, AppError } from '@/lib/errors'
 
 export async function GET(
   request: NextRequest,
@@ -24,19 +26,12 @@ export async function GET(
     })
 
     if (!contract) {
-      return NextResponse.json(
-        { error: 'Contract not found' },
-        { status: 404 }
-      )
+      throw new AppError(404, '契約が見つかりません', 'NOT_FOUND')
     }
 
     return NextResponse.json(contract)
   } catch (error) {
-    console.error('Error fetching contract:', error)
-    return NextResponse.json(
-      { error: 'Failed to fetch contract' },
-      { status: 500 }
-    )
+    return handleError(error)
   }
 }
 
@@ -46,10 +41,20 @@ export async function PATCH(
 ) {
   try {
     const body = await request.json()
+    const data = UpdateContractSchema.parse(body)
+
+    // Convert date strings to Date objects if present
+    const updateData: any = { ...data }
+    if (data.effectiveDate) {
+      updateData.effectiveDate = new Date(data.effectiveDate)
+    }
+    if (data.endDate) {
+      updateData.endDate = new Date(data.endDate)
+    }
 
     const contract = await prisma.contract.update({
       where: { id: params.id },
-      data: body,
+      data: updateData,
       include: {
         counterparty: true,
         clauseSummaries: true,
@@ -59,11 +64,7 @@ export async function PATCH(
 
     return NextResponse.json(contract)
   } catch (error) {
-    console.error('Error updating contract:', error)
-    return NextResponse.json(
-      { error: 'Failed to update contract' },
-      { status: 500 }
-    )
+    return handleError(error)
   }
 }
 
@@ -78,10 +79,6 @@ export async function DELETE(
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error deleting contract:', error)
-    return NextResponse.json(
-      { error: 'Failed to delete contract' },
-      { status: 500 }
-    )
+    return handleError(error)
   }
 }

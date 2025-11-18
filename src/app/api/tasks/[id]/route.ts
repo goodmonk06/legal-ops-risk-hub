@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { UpdateTaskSchema } from '@/lib/validations'
+import { handleError } from '@/lib/errors'
 
 export async function PATCH(
   request: NextRequest,
@@ -7,10 +9,17 @@ export async function PATCH(
 ) {
   try {
     const body = await request.json()
+    const data = UpdateTaskSchema.parse(body)
+
+    // Convert date string to Date if present
+    const updateData: any = { ...data }
+    if (data.dueDate) {
+      updateData.dueDate = new Date(data.dueDate)
+    }
 
     const task = await prisma.task.update({
       where: { id: params.id },
-      data: body,
+      data: updateData,
       include: {
         contract: {
           include: {
@@ -22,11 +31,7 @@ export async function PATCH(
 
     return NextResponse.json(task)
   } catch (error) {
-    console.error('Error updating task:', error)
-    return NextResponse.json(
-      { error: 'Failed to update task' },
-      { status: 500 }
-    )
+    return handleError(error)
   }
 }
 
@@ -41,10 +46,6 @@ export async function DELETE(
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Error deleting task:', error)
-    return NextResponse.json(
-      { error: 'Failed to delete task' },
-      { status: 500 }
-    )
+    return handleError(error)
   }
 }
