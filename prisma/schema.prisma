@@ -1,0 +1,122 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Counterparty {
+  id        String     @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  notes     String?
+  contracts Contract[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([name])
+}
+
+model Contract {
+  id             String          @id @default(cuid())
+  title          String
+  counterpartyId String
+  counterparty   Counterparty    @relation(fields: [counterpartyId], references: [id], onDelete: Cascade)
+  type           ContractType
+  effectiveDate  DateTime
+  endDate        DateTime?
+  autoRenew      Boolean         @default(false)
+  status         ContractStatus  @default(ACTIVE)
+  storageKey     String          @unique // S3/R2 object key
+  originalName   String // Original filename
+  fileSize       Int?
+  clauseSummaries ClauseSummary[]
+  tasks          Task[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([counterpartyId])
+  @@index([status])
+  @@index([endDate])
+  @@index([type])
+}
+
+model ClauseSummary {
+  id          String    @id @default(cuid())
+  contractId  String
+  contract    Contract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  sectionName String
+  summary     String    @db.Text
+  riskLevel   RiskLevel @default(LOW)
+  notes       String?   @db.Text
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([contractId])
+  @@index([riskLevel])
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  contractId  String?
+  contract    Contract?  @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  title       String
+  description String?    @db.Text
+  dueDate     DateTime?
+  status      TaskStatus @default(PENDING)
+  priority    Priority   @default(MEDIUM)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([contractId])
+  @@index([status])
+  @@index([dueDate])
+}
+
+enum ContractType {
+  MSA              // Master Service Agreement
+  NDA              // Non-Disclosure Agreement
+  EMPLOYMENT       // 雇用契約
+  CONSULTING       // 業務委託契約
+  LEASE            // 賃貸借契約
+  PURCHASE         // 売買契約
+  LICENSE          // ライセンス契約
+  PARTNERSHIP      // パートナーシップ契約
+  SUBSCRIPTION     // サブスクリプション契約
+  OTHER
+}
+
+enum ContractStatus {
+  DRAFT
+  ACTIVE
+  EXPIRED
+  TERMINATED
+  UNDER_REVIEW
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
